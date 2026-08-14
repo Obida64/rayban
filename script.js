@@ -420,12 +420,12 @@ function onFaceMeshResults(results) {
         const eyeDistance = Math.hypot(rightX - leftX, rightY - leftY);
 
         // === НАСТРОЙКИ ПОД РЕАЛЬНЫЕ RAY-BAN WAYFARER ===
-        const scale = 2.95;                     // основной размер (увеличь если узко)
+        const scale = 2.85;                     // ← основной размер
         const glassesWidth  = eyeDistance * scale;
-        const glassesHeight = glassesWidth * 0.42;
+        const glassesHeight = glassesWidth * 0.43;
 
         const centerX = (leftX + rightX) / 2;
-        const centerY = (leftY + rightY) / 2 - (glassesHeight * 0.12);
+        const centerY = (leftY + rightY) / 2 - (glassesHeight * 0.10);
 
         const angle = Math.atan2(rightY - leftY, rightX - leftX);
 
