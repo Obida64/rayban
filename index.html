@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#ff2a6d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MetaGlasses — Умные очки</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- MediaPipe -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+    <!-- Анимированный фон -->
+    <canvas id="particles"></canvas>
+
+    <header class="header">
+        <div class="logo">Meta<span>Glasses</span></div>
+        <nav class="nav-links">
+            <a href="#about">О магазине</a>
+            <a href="#delivery">Доставка</a>
+            <a href="#guarantee">Гарантия</a>
+        </nav>
+        <div class="cart-icon" onclick="toggleCart()">
+            🛒 <span id="cart-count">0</span>
+        </div>
+    </header>
+
+    <!-- Таймер -->
+    <div class="discount-timer">
+        🔥 Скидка действует ещё <span id="timer-text">02:15:00</span>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero" id="hero">
+        <div class="hero-content">
+            <h1>Будущее уже на лице</h1>
+            <p>Оригинальные Ray-Ban Meta & техника</p>
+            <button class="hero-btn" onclick="document.querySelector('.products').scrollIntoView({behavior:'smooth'})">Смотреть каталог</button>
+        </div>
+    </section>
+
+    <!-- Почему мы -->
+    <section class="why-us">
+        <div class="why-item">
+            <div class="why-icon">✓</div>
+            <div>
+                <strong>Оригинал</strong>
+                <p>Только проверенные товары</p>
+            </div>
+        </div>
+        <div class="why-item">
+            <div class="why-icon">⚡</div>
+            <div>
+                <strong>Быстрая отправка</strong>
+                <p>В наличии — отправим завтра</p>
+            </div>
+        </div>
+        <div class="why-item">
+            <div class="why-icon">💬</div>
+            <div>
+                <strong>Поддержка 24/7</strong>
+                <p>Отвечаем в Telegram</p>
+            </div>
+        </div>
+        <div class="why-item">
+            <div class="why-icon">🛡️</div>
+            <div>
+                <strong>Гарантия</strong>
+                <p>Проверка перед отправкой</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Каталог -->
+    <section class="products" id="catalog">
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('instock')" id="tab-instock">В наличии</button>
+            <button class="tab" onclick="switchTab('order')" id="tab-order">Под заказ</button>
+        </div>
+        <p class="hint">Нажми на карточку, чтобы посмотреть подробнее</p>
+
+        <div class="skeleton-grid" id="skeleton-loader">
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+            <div class="skeleton-card"></div>
+        </div>
+
+        <div class="products-grid" id="products-grid"></div>
+    </section>
+
+    <!-- О магазине -->
+    <section class="info-section" id="about">
+        <h2>О магазине</h2>
+        <p>Мы специализируемся на умных очках Ray-Ban Meta и качественной технике. Все товары проверяются перед отправкой. Работаем напрямую, без посредников.</p>
+    </section>
+
+    <section class="info-section" id="delivery">
+        <h2>Доставка и оплата</h2>
+        <p>• По России — СДЭК / Boxberry / Почта России<br>
+           • В наличии — отправка на следующий день<br>
+           • Под заказ — 7–14 дней<br>
+           • Оплата: перевод / карта / при получении (где доступно)</p>
+    </section>
+
+    <section class="info-section" id="guarantee">
+        <h2>Гарантия</h2>
+        <p>Каждый товар проверяется. При обнаружении брака — полный возврат или замена. Мы на связи в Telegram и всегда помогаем.</p>
+    </section>
+
+    <!-- Корзина -->
+    <div class="cart-sidebar" id="cart-sidebar">
+        <div class="cart-header">
+            <h3>Корзина</h3>
+            <button onclick="toggleCart()">✕</button>
+        </div>
+        <div class="cart-items" id="cart-items"></div>
+        <div class="free-shipping" id="free-shipping">
+            <div class="progress-text" id="progress-text">Ещё 0 ₽ до бесплатной доставки</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">Итого: <span id="cart-total">0</span> ₽</div>
+            <button class="checkout-btn" onclick="checkout()">Оформить заказ</button>
+        </div>
+    </div>
+
+    <!-- Модалка товара -->
+    <div class="product-modal" id="product-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeProductModal()">✕</button>
+            <div class="modal-body">
+                <div class="modal-image-wrap">
+                    <img id="modal-image" src="" alt="">
+                    <button class="try-on-btn" onclick="openTryOn()">🕶️ Примерить</button>
+                </div>
+                <div class="modal-info">
+                    <div class="modal-badges" id="modal-badges"></div>
+                    <h2 id="modal-title"></h2>
+                    <p id="modal-description"></p>
+                    <div class="delivery-info" id="modal-delivery"></div>
+                    <div class="modal-price" id="modal-price"></div>
+                    <div class="modal-actions">
+                        <button class="add-to-cart-btn" id="modal-add-btn" onclick="addToCartFromModal()">В корзину</button>
+                        <button class="share-btn" onclick="shareProduct()">Поделиться</button>
+                    </div>
+                    <div class="similar-products">
+                        <h4>Похожие товары</h4>
+                        <div class="similar-grid" id="similar-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Виртуальная примерка (MediaPipe) -->
+    <div class="tryon-modal" id="tryon-modal">
+        <div class="tryon-content">
+            <button class="tryon-close" onclick="closeTryOn()">✕</button>
+            <video id="tryon-video" autoplay playsinline style="display: none;"></video>
+            <canvas id="tryon-canvas"></canvas>
+            <p class="tryon-hint">Очки автоматически садятся на лицо</p>
+        </div>
+    </div>
+
+    <!-- Плавающая кнопка Telegram -->
+    <a href="https://t.me/tsmaksim" target="_blank" class="tg-float" title="Написать в Telegram">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="white">
+            <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.894 8.221l-1.97 9.28c-.145.658-.537.818-1.084.508l-3-2.21-1.446 1.394c-.14.18-.357.295-.6.295-.002 0-.003 0-.005 0l.213-3.054 5.56-5.022c.24-.213-.054-.334-.373-.121l-6.869 4.326-2.96-.924c-.64-.203-.658-.64.135-.954l11.566-4.458c.538-.196 1.006.128.83.941z"/>
+        </svg>
+    </a>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Фейковое уведомление -->
+    <div id="social-proof" class="social-proof"></div>
+
+    <!-- Кнопка Наверх -->
+    <button id="back-to-top" class="back-to-top" onclick="scrollToTop()">↑</button>
+
+    <div class="overlay" id="overlay" onclick="closeAll()"></div>
+
+    <script src="script.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch(console.log);
+        }
+    </script>
+</body>
+</html>
